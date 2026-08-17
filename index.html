@@ -351,9 +351,13 @@
                     <i class="fas fa-search absolute left-4 top-3.5 text-slate-400"></i>
                     <input type="text" id="admin-search-input" placeholder="Search animal by name..." class="w-full pl-11 pr-4 py-2.5 rounded-2xl border-2 border-slate-200 focus:border-indigo-500 focus:outline-none font-bold text-slate-800 text-sm bg-white shadow-inner">
                 </div>
+                <button id="admin-export-code-btn" class="bg-purple-600 hover:bg-purple-700 text-white font-extrabold px-4 py-2.5 rounded-2xl transition btn-bounce text-xs sm:text-sm flex items-center justify-center space-x-2 shadow-md">
+                    <i class="fas fa-file-code text-white"></i>
+                    <span>Export Updated HTML</span>
+                </button>
                 <button id="admin-reset-defaults-btn" class="bg-amber-100 hover:bg-amber-200 text-amber-900 font-extrabold px-4 py-2.5 rounded-2xl transition btn-bounce text-xs sm:text-sm flex items-center justify-center space-x-2 border border-amber-300">
                     <i class="fas fa-rotate text-amber-700"></i>
-                    <span>Reset 20 Defaults</span>
+                    <span>Reset Defaults</span>
                 </button>
             </div>
 
@@ -841,6 +845,7 @@
         const adminAnimalsList = document.getElementById('admin-animals-list');
         const adminSearchInput = document.getElementById('admin-search-input');
         const adminTotalBadge = document.getElementById('admin-total-badge');
+        const adminExportCodeBtn = document.getElementById('admin-export-code-btn');
 
         // Form Modal Elements
         const modalAnimalForm = document.getElementById('modal-animal-form');
@@ -1365,8 +1370,46 @@
             animalsData = [...DEFAULT_ANIMALS_DB];
             saveAnimalsToStorage(animalsData);
             renderAdminAnimalsList();
-            showNotification('Reset Complete', 'Restored default 20 animals.');
+            showNotification('Reset Complete', 'Restored default animals.');
         });
+
+        function exportUpdatedHTML() {
+            try {
+                // Obtain current full document HTML code
+                let fullHTML = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+
+                // Format current animal data into clean JavaScript JSON structure
+                const formattedAnimalsJSON = JSON.stringify(animalsData, null, 12);
+                
+                // Replace the DEFAULT_ANIMALS_DB array inside the HTML code string
+                const dbRegex = /const DEFAULT_ANIMALS_DB = \[\s*[\s\S]*?\n\s*\];/;
+                const newDBCode = `const DEFAULT_ANIMALS_DB = ${formattedAnimalsJSON};`;
+                
+                if (dbRegex.test(fullHTML)) {
+                    fullHTML = fullHTML.replace(dbRegex, newDBCode);
+                }
+
+                // Create a downloadable Blob of the modified HTML file
+                const blob = new Blob([fullHTML], { type: 'text/html' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'guess_the_animal_updated.html';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+
+                showNotification('HTML Exported!', 'Downloaded updated HTML file with all your added animals in the source code!', true);
+            } catch (err) {
+                console.error('Export failed:', err);
+                showNotification('Export Error', 'Could not generate updated HTML file.', false);
+            }
+        }
+
+        if (adminExportCodeBtn) {
+            adminExportCodeBtn.addEventListener('click', exportUpdatedHTML);
+        }
 
         startBtn.addEventListener('click', startGame);
         startManageBtn.addEventListener('click', openAdminPanel);
